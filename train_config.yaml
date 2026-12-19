@@ -48,11 +48,10 @@ net_arch: [256, 256]
 # ------------------------------------------------------------------------------
 # BOAC / SAC RL Hyperparameters
 # ------------------------------------------------------------------------------
-learning_rate: 0.0001
+learning_rate: 0.001
 gamma: 0.99
 
 # On-Policy Emulation Buffer
-# buffer_size 建议设为 num_envs 的整数倍，控制历史经验窗口大小
 buffer_size: 2048
 batch_size: 256
 train_freq: 1
@@ -87,7 +86,7 @@ n_eval_episodes: 20     # 每次评估跑多少个验证 episode
 # ------------------------------------------------------------------------------
 # Output
 # ------------------------------------------------------------------------------
-run_dir: "/scratch/u6dm/wanganb.u6dm/runs/icrl_run_002"   # 所有训练产出统一存放于此目录
+run_dir: "/scratch/u6dm/wanganb.u6dm/runs/icrl_run_001"   # 所有训练产出统一存放于此目录
 checkpoint_freq: 2000          # 每隔 N 个 timestep 保存一次 checkpoint
 match_threshold: 0.85
 num_epochs: 20                  # 训练轮次；total_timesteps = num_epochs × 训练集大小 × num_envs
