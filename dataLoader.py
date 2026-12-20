@@ -129,7 +129,9 @@ def get_reference_strategy(x: np.ndarray, d: np.ndarray, ref_d: np.ndarray, sten
     return np.array([ref_pos, ref_len, ref_size], dtype=np.float32)
 
 class VascularDataset(Dataset):
-    def __init__(self, data_dir: str, split: str = "train", val_ratio: float = 0.2, seed: int = 42, seq_len: int = 100):
+    def __init__(self, data_dir: str, split: str = "train",
+             val_ratio: float = 0.2, seed: int = 42,
+             seq_len: int = 100, fold=None, manifest_dir=None):
         self.seq_len = seq_len
         self.data_dir = data_dir
         all_files = sorted(glob.glob(os.path.join(data_dir, '**', '*.json'), recursive=True))
@@ -149,9 +151,18 @@ class VascularDataset(Dataset):
         rng = np.random.default_rng(seed)
         shuffled_ids = [original_ids[i] for i in rng.permutation(len(original_ids))]
 
-        n_val = int(len(original_ids) * val_ratio)
-        val_id_set   = set(shuffled_ids[:n_val])
-        train_id_set = set(shuffled_ids[n_val:])
+        # 5-fold cross-validation
+        if fold is None:
+            # Original train/validation split
+            n_val = int(len(original_ids) * val_ratio)
+            val_id_set = set(shuffled_ids[:n_val])
+        else:
+            if not 0 <= fold < 5 or len(original_ids) < 5:
+                raise ValueError("Invalid fold or insufficient vessels")
+
+            val_id_set = set(shuffled_ids[fold::5])
+
+        train_id_set = set(original_ids) - val_id_set
 
         if split == "val":
             self.valid_files = [f for oid, files in groups.items() if oid in val_id_set   for f in files]
@@ -163,10 +174,16 @@ class VascularDataset(Dataset):
               f"(total {len(original_ids)} vessels, {len(all_files)} files)")
 
         if split == "train":
-            manifest_path = os.path.join(os.path.dirname(data_dir), "data_split_manifest.json")
+            manifest_path = os.path.join(
+                manifest_dir or os.path.dirname(data_dir),
+                "data_split_manifest.json"
+                )
+            
             manifest = {
                 "seed": int(seed),
                 "val_ratio": val_ratio,
+                "fold": fold, 
+                "n_splits": 5 if fold s not None else None, 
                 "total_vessels": len(original_ids),
                 "total_files": len(all_files),
                 "train_vessels": sorted(train_id_set),
