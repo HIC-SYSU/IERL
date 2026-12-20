@@ -104,10 +104,27 @@ def train(config: Dict[str, Any]) -> None:
     features_dim = config.get("features_dim", 128)
     num_heads    = config.get("num_heads", 4)
 
-    train_dataset = VascularDataset(data_dir=data_dir, split="train",
-                                    val_ratio=val_ratio, seed=config["seed"], seq_len=seq_len)
-    val_dataset   = VascularDataset(data_dir=data_dir, split="val",
-                                    val_ratio=val_ratio, seed=config["seed"], seq_len=seq_len)
+    fold = config.get("fold", None)
+
+    train_dataset = VascularDataset(
+        data_dir=data_dir,
+        split="train",
+        val_ratio=val_ratio,
+        seed=config["seed"],
+        seq_len=seq_len,
+        fold=fold,
+        manifest_dir=run_dir,
+    )
+
+    val_dataset = VascularDataset(
+        data_dir=data_dir,
+        split="val",
+        val_ratio=val_ratio,
+        seed=config["seed"],
+        seq_len=seq_len,
+        fold=fold,
+        manifest_dir=run_dir,
+    )
 
     num_envs = config.get("num_envs", 16)
     total_timesteps = config["num_epochs"] * len(train_dataset) * num_envs
@@ -282,4 +299,22 @@ def train(config: Dict[str, Any]) -> None:
 if __name__ == "__main__":
     cfg_file = sys.argv[1] if len(sys.argv) > 1 else "train_config.yaml"
     print(f"Loading config: {cfg_file}")
-    train(load_config(cfg_file))
+
+    config = load_config(cfg_file)
+    base_run_dir = config.get("run_dir", "runs/default")
+
+    # 5-fold cross-validation
+    for fold in range(5):
+        print("=" * 70)
+        print(f"Starting Fold {fold + 1}/5")
+        print("=" * 70)
+
+        fold_config = config.copy()
+        fold_config["fold"] = fold
+        fold_config["run_dir"] = os.path.join(
+            base_run_dir, f"fold_{fold + 1}"
+        )
+
+        train(fold_config)
+
+    print("5-fold cross-validation completed.")
